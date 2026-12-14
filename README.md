@@ -1,5 +1,7 @@
 # IndexPulse
 
+**English** | [Türkçe](README.tr.md)
+
 Read-only Elasticsearch index analytics, estimated document rates and SIEM capacity planning. Python standard library only.
 
 ## Architecture
@@ -43,11 +45,28 @@ Use a least-privilege account with cluster monitor and index monitor permissions
 - Primary and total store sizes are reported separately in GiB. Provisioned capacity = average daily primary GiB × retention × (1 + replicas) / (1 - reserved free fraction).
 - Planning daily EPS = maximum observed daily estimated EPS × (1 + headroom fraction). It is not an instantaneous peak or a license recommendation.
 - Forecast assumes stable daily volume and replica allocation; excludes other indices, system overhead, transient merge space and node-level allocation constraints.
-- Reports are saved to a private unique directory. Index patterns and cluster names may be sensitive.
+- Reports are disabled by default; --output-dir enables private exports. Index patterns and cluster names may be sensitive.
+
+## Production safeguards
+
+- Three sequential GET requests in normal mode; interactive discovery may add one. No automatic retries.
+- Default socket timeout and cooperative response deadline: 15 seconds; --timeout accepts 1–60.
+- Response limit: 8 MiB; index list limit: 20,000 rows. Adjust with --max-response-mib and --max-indices.
+- CPU nice increased by 19; Linux address-space cap 256 MiB; per-user execution lock.
+- TLS verification, redirect blocking and direct connections without environment proxies.
+- No persistent application logs; optional reports capped at ten entries per destination and user. Move old reports manually.
+- Client limits do not cap Elasticsearch server-side work. Use narrow index patterns; interactive discovery can be expensive. DNS and blocking socket operations can exceed the cooperative deadline. Date filters are applied locally.
+
+## Tests
+
+```bash
+python3 -m py_compile indexpulse.py
+python3 -m unittest discover -s tests -v
+```
 
 ## Status
 
-Version 1.0.0. Elasticsearch 7/8/9 compatibility is a target, not a verified claim. Live integration and runtime testing pending. HTML report is a static text summary. No license selected.
+Version 1.1.0. Elasticsearch 7/8/9 compatibility is a target, not a verified claim. Live integration and runtime testing pending. HTML report is a static text summary. No license selected.
 
 ## Related tools
 
